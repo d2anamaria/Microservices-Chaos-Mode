@@ -10,13 +10,16 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.*;
+import java.time.Duration;
 
 @RestController
 @RequestMapping("/movies")
 public class MovieController {
 
     private final Map<String, Movie> movies;
-    private final HttpClient client = HttpClient.newHttpClient();
+    private final HttpClient client = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofMillis(1500))
+            .build();
 
     public MovieController() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
@@ -54,35 +57,41 @@ public class MovieController {
         );
     }
 
-    private List<String> getRecommendedMovies(String movieId) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:8082/recommendations/" + movieId))
-                .GET()
-                .build();
+    private List<String> getRecommendedMovies(String movieId) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("http://localhost:8082/recommendations/" + movieId))
+                    .timeout(Duration.ofMillis(1500))
+                    .GET()
+                    .build();
 
-        HttpResponse<String> response = client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
+            HttpResponse<String> response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
 
-        ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = new ObjectMapper();
 
-        List<Integer> recommendedIds = mapper.readValue(
-                response.body(),
-                new TypeReference<List<Integer>>() {}
-        );
+            List<Integer> recommendedIds = mapper.readValue(
+                    response.body(),
+                    new TypeReference<List<Integer>>() {}
+            );
 
-        List<String> recommendedTitles = new ArrayList<>();
+            List<String> recommendedTitles = new ArrayList<>();
 
-        for (Integer id : recommendedIds) {
-            Movie movie = movies.get(String.valueOf(id));
+            for (Integer id : recommendedIds) {
+                Movie movie = movies.get(String.valueOf(id));
 
-            if (movie != null) {
-                recommendedTitles.add(movie.title());
+                if (movie != null) {
+                    recommendedTitles.add(movie.title());
+                }
             }
-        }
 
-        return recommendedTitles;
+            return recommendedTitles;
+
+        } catch (Exception e) {
+            return List.of("Trending Movie 1", "Trending Movie 2", "Trending Movie 3");
+        }
     }
 
     public record Movie(
