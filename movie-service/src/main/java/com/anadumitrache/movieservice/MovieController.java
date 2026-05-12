@@ -18,6 +18,8 @@ import java.time.Instant;
 public class MovieController {
 
     private final Map<String, Movie> movies;
+    private final Map<String, List<String>> recommendationCache = new HashMap<>();
+
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofMillis(1500))
             .build();
@@ -70,7 +72,7 @@ public class MovieController {
 
         if (circuitState == CircuitState.OPEN) {
             if (Duration.between(lastFailureTime, Instant.now()).compareTo(OPEN_DURATION) < 0) {
-                return fallbackMovies("timeout");
+                return fallbackMovies(movieId,"timeout");
             }
 
 
@@ -112,12 +114,20 @@ public class MovieController {
                 }
             }
 
+            if ("true".equalsIgnoreCase(System.getenv("CACHE_ENABLED"))) {
+                List<String> cachedTitles = recommendedTitles.stream()
+                        .map(title -> "C" + movieId + " cached: " + title)
+                        .toList();
+
+                recommendationCache.put(movieId, cachedTitles);
+            }
+
             onSuccess();
             return recommendedTitles;
 
         } catch (Exception e) {
             onFailure();
-            return fallbackMovies("recommendation failure");
+            return fallbackMovies(movieId,"recommendation failure");
         }
     }
 
@@ -139,7 +149,16 @@ public class MovieController {
         }
     }
 
-    private List<String> fallbackMovies(String reason) {
+    private List<String> fallbackMovies(String movieId, String reason) {
+        if ("true".equalsIgnoreCase(System.getenv("CACHE_ENABLED"))
+                && recommendationCache.containsKey(movieId)) {
+
+            return recommendationCache.get(movieId)
+                    .stream()
+                    .map(title -> title + " (" + reason + ")")
+                    .toList();
+        }
+
         return List.of(
                 "Trending Movie 1 (" + reason + ")",
                 "Trending Movie 2 (" + reason + ")",
