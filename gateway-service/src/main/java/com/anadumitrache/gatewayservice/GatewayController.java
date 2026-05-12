@@ -1,6 +1,7 @@
 package com.anadumitrache.gatewayservice;
 
 import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -16,13 +17,18 @@ public class GatewayController {
             .connectTimeout(Duration.ofMillis(1500))
             .build();
 
-    @GetMapping("/movies/{id}")
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @GetMapping(
+            value = "/movies/{id}",
+            produces = "application/json"
+    )
     public Object getMovie(@PathVariable String id) {
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("http://localhost:8081/movies/" + id))
-                    .timeout(Duration.ofMillis(1500))
+                    .timeout(Duration.ofMillis(10000))
                     .GET()
                     .build();
 
@@ -31,7 +37,14 @@ public class GatewayController {
                     HttpResponse.BodyHandlers.ofString()
             );
 
-            return response.body();
+            Object json = mapper.readValue(
+                    response.body(),
+                    Object.class
+            );
+
+            return mapper.writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(json);
+
 
         } catch (Exception e) {
 

@@ -11,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.*;
 import java.time.Duration;
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/movies")
@@ -20,6 +21,14 @@ public class MovieController {
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofMillis(1500))
             .build();
+
+    private CircuitState circuitState = CircuitState.CLOSED;
+    private int failureCount = 0;
+    private Instant lastFailureTime = Instant.MIN;
+
+    private static final int FAILURE_THRESHOLD = 3;
+    private static final Duration OPEN_DURATION = Duration.ofSeconds(5);
+
 
     public MovieController() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
@@ -58,6 +67,18 @@ public class MovieController {
     }
 
     private List<String> getRecommendedMovies(String movieId) {
+
+        if (circuitState == CircuitState.OPEN) {
+            if (Duration.between(lastFailureTime, Instant.now()).compareTo(OPEN_DURATION) < 0) {
+                return fallbackMovies("timeout");
+            }
+
+
+            circuitState = CircuitState.HALF_OPEN;
+            System.out.println("["+java.time.LocalTime.now().withNano(0)+"] " + "[Circuit Breaker] State changed to HALF OPEN");
+
+        }
+
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("http://localhost:8082/recommendations/" + movieId))
@@ -69,6 +90,10 @@ public class MovieController {
                     request,
                     HttpResponse.BodyHandlers.ofString()
             );
+
+            if (response.statusCode() >= 500) { // service failure
+                throw new RuntimeException("Recommendation Service failed with status " + response.statusCode());
+            }
 
             ObjectMapper mapper = new ObjectMapper();
 
@@ -87,11 +112,45 @@ public class MovieController {
                 }
             }
 
+            onSuccess();
             return recommendedTitles;
 
         } catch (Exception e) {
-            return List.of("Trending Movie 1", "Trending Movie 2", "Trending Movie 3");
+            onFailure();
+            return fallbackMovies("recommendation failure");
         }
+    }
+
+    private void onSuccess() {
+        failureCount = 0;
+        circuitState = CircuitState.CLOSED;
+        System.out.println("["+java.time.LocalTime.now().withNano(0)+"] " + "[Circuit Breaker] State changed to CLOSED");
+    }
+
+    private void onFailure() {
+        failureCount++;
+        lastFailureTime = Instant.now();
+        System.out.println("["+java.time.LocalTime.now().withNano(0)+"] " + "[Circuit Breaker] "+ failureCount + " failures");
+
+
+        if (failureCount >= FAILURE_THRESHOLD || circuitState == CircuitState.HALF_OPEN) {
+            circuitState = CircuitState.OPEN;
+            System.out.println("["+java.time.LocalTime.now().withNano(0)+"] " + "[Circuit Breaker] State changed to OPEN after "+ failureCount + " failures");
+        }
+    }
+
+    private List<String> fallbackMovies(String reason) {
+        return List.of(
+                "Trending Movie 1 (" + reason + ")",
+                "Trending Movie 2 (" + reason + ")",
+                "Trending Movie 3 (" + reason + ")"
+        );
+    }
+
+    enum CircuitState {
+        CLOSED,
+        OPEN,
+        HALF_OPEN
     }
 
     public record Movie(
