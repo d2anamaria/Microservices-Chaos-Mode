@@ -36,7 +36,7 @@ public class RecommendationController {
             }
 
             try {
-                if (chance < 40) {
+                if (chance < 60) {
                     int delay = 3000 + random.nextInt(7000);
                     Thread.sleep(delay);
                 }

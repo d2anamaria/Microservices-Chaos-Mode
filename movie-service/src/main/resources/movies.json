@@ -18,5 +18,65 @@
   "5": {
     "title": "Arrival",
     "description": "A linguist tries to communicate with aliens."
+  },
+  "6": {
+    "title": "Blade Runner 2049",
+    "description": "A replicant hunter uncovers a secret that could change society."
+  },
+  "7": {
+    "title": "The Prestige",
+    "description": "Two rival magicians become obsessed with defeating each other."
+  },
+  "8": {
+    "title": "Shutter Island",
+    "description": "A detective investigates the disappearance of a patient from an island asylum."
+  },
+  "9": {
+    "title": "Ex Machina",
+    "description": "A programmer tests the consciousness of a humanoid AI."
+  },
+  "10": {
+    "title": "Dune",
+    "description": "A young nobleman rises to power on a dangerous desert planet."
+  },
+  "11": {
+    "title": "Oppenheimer",
+    "description": "The story of the scientist behind the atomic bomb."
+  },
+  "12": {
+    "title": "The Dark Knight",
+    "description": "Batman faces the chaos unleashed by the Joker."
+  },
+  "13": {
+    "title": "Parasite",
+    "description": "A poor family infiltrates the lives of a wealthy household."
+  },
+  "14": {
+    "title": "Whiplash",
+    "description": "A young drummer struggles under the pressure of an abusive instructor."
+  },
+  "15": {
+    "title": "Fight Club",
+    "description": "An office worker forms an underground fight club with a mysterious stranger."
+  },
+  "16": {
+    "title": "The Social Network",
+    "description": "The rise of Facebook and the conflicts behind its creation."
+  },
+  "17": {
+    "title": "Mad Max: Fury Road",
+    "description": "Survivors race through a desert wasteland pursued by a tyrant."
+  },
+  "18": {
+    "title": "The Truman Show",
+    "description": "A man slowly realizes his life is a television show."
+  },
+  "19": {
+    "title": "Everything Everywhere All at Once",
+    "description": "A woman discovers she must connect parallel universes to save reality."
+  },
+  "20": {
+    "title": "Se7en",
+    "description": "Two detectives hunt a serial killer inspired by the seven deadly sins."
   }
 }
